@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Local config (各自の環境ごとに作成。config.example.toml をコピーして使う)
+config.toml

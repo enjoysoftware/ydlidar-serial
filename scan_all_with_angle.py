@@ -4,6 +4,8 @@ import time
 
 import serial
 
+from config import load_serial_config
+
 
 class TMiniPlus:
 
@@ -112,7 +114,8 @@ class TMiniPlus:
 
 def main():
 
-    lidar = TMiniPlus("COM5")     # Windowsなら "COM3"
+    port, baudrate = load_serial_config()
+    lidar = TMiniPlus(port, baudrate)
 
     lidar.start_scan()
 

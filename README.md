@@ -48,18 +48,43 @@ pip install pyserial
 
 ## 事前準備：設定の変更（ポート・検出半径など）
 
-各スクリプトに記述されている設定をご自身の環境に合わせて書き換えてください。
+### 1. 設定ファイル（config.toml）の作成 ★必須
 
-### 1. シリアルポートの設定
-PCの接続環境に合わせてシリアルポート名を書き換えます。
-* **Windows**: `"COM5"` などのCOMポート番号を指定します。
-* **Mac / Linux**: `"/dev/ttyUSB0"` や `"/dev/tty.usbserial-..."` などのパスを指定します。
+シリアルポートとボーレートは、ソースコードではなく `config.toml` から読み込みます。
+リポジトリに含まれる **`config.example.toml` をコピーして `config.toml` を作成し**、ご自身の環境に合わせて書き換えてください。
+
+```bash
+# Mac / Linux
+cp config.example.toml config.toml
+
+# Windows (PowerShell)
+Copy-Item config.example.toml config.toml
+```
+
+作成した `config.toml` を開き、`port` をご自身の接続環境に合わせて編集します。
+
+```toml
+[serial]
+# 接続するシリアルポート
+#   Windows     : "COM5" など
+#   Mac / Linux : "/dev/ttyUSB0" や "/dev/tty.usbserial-0001" など
+port = "/dev/tty.usbserial-0001"
+
+# ボーレート（通常は変更不要）
+baudrate = 230400
+```
+
+* ポート名の調べ方
+  * **Windows**: デバイスマネージャーの「ポート (COM と LPT)」で `COM5` などを確認します。
+  * **Mac / Linux**: `ls /dev/tty*`（Mac は `ls /dev/tty.usbserial*`）で確認します。
+
+> [!NOTE]
+> `config.toml` は各自のマシンごとの設定のため `.gitignore` 済みで、Git 管理対象外です。
+> 設定ファイルを作成せずにスクリプトを実行すると、`config.toml` の作成を促すメッセージを表示して停止します。
 
 ### 2. 検出対象半径・スキャン時間の設定（フィルタースキャン用）
-`scan_filter_by_radius.py` および `scan_filter_by_radius_realtime.py` では、スクリプト上部の設定エリアで変更が可能です。
+`scan_filter_by_radius.py` および `scan_filter_by_radius_realtime.py` の検出半径・スキャン時間は、スクリプト上部の設定エリアで変更します（これらはスクリプトごとの挙動設定のため、コード内に残しています）。
 ```python
-PORT = "COM5"          # 接続するシリアルポート
-BAUDRATE = 230400      # ボーレート
 SCAN_TIME = 10         # スキャンを実行する秒数
 RADIUS_CM = 10         # 検出対象とする半径（センチメートル単位）
 ```

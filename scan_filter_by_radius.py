@@ -3,6 +3,8 @@ import struct
 import time
 
 import serial
+
+from config import load_serial_config
 # 指定した半径内に遮った物体の直交座標を求める
 # 現在、鏡面反射の判定をノイズとはみなさず判定に入れています。必要であれば除去してちょうだい
 
@@ -10,8 +12,8 @@ import serial
 # 設定
 #=============================
 
-PORT = "COM5"      # Windowsなら "COMX"
-BAUDRATE = 230400
+# シリアルポート・ボーレートは config.toml から読み込む
+PORT, BAUDRATE = load_serial_config()
 
 SCAN_TIME = 10             # [s]これだけの長さの間スキャンを行う
 

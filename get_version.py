@@ -1,6 +1,8 @@
 import serial
 import struct
 
+from config import load_serial_config
+
 
 class TMiniPlus:
 
@@ -73,7 +75,8 @@ def decode_status(status):
 
 if __name__ == "__main__":
 
-    lidar = TMiniPlus("COM5")   # Windowsなら COM3 等
+    port, baudrate = load_serial_config()
+    lidar = TMiniPlus(port, baudrate)
 
     status, error = lidar.get_health()
 

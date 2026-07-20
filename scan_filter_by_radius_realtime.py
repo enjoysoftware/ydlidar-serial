@@ -3,6 +3,8 @@ import struct
 import time
 
 import serial
+
+from config import load_serial_config
 # 指定した半径内に遮った物体の直交座標を求める
 # 現在、鏡面反射の判定をノイズとはみなさず判定に入れています。必要であれば除去してちょうだい
 
@@ -10,12 +12,12 @@ import serial
 # 設定
 #=============================
 
-PORT = "COM5"      # Windowsなら "COMX"
-BAUDRATE = 230400
+# シリアルポート・ボーレートは config.toml から読み込む
+PORT, BAUDRATE = load_serial_config()
 
-SCAN_TIME = 10             # [s]これだけの長さの間スキャンを行う
+SCAN_TIME = 100             # [s]これだけの長さの間スキャンを行う
 
-RADIUS_CM = 10             # ←検出対象半径です。ここを書き換える
+RADIUS_CM = 40             # ←検出対象半径です。ここを書き換える
 RADIUS_MM = RADIUS_CM * 10
 
 
@@ -32,6 +34,12 @@ class TMiniPlus:
         self.ser.write(bytes([0xA5, cmd]))
 
     def start_scan(self):
+
+        # 前回の実行が強制終了していると本体はスキャン中のまま。
+        # 停止させてから溜まったデータを捨てないと応答ヘッダを読み違える
+        self.send_command(0x65)
+        time.sleep(0.1)
+        self.ser.reset_input_buffer()
 
         self.send_command(0x60)
 
@@ -50,6 +58,10 @@ class TMiniPlus:
         self.send_command(0x65)
 
         print("Scan Stopped")
+
+    def close(self):
+
+        self.ser.close()
 
     @staticmethod
     def calculate_angles(fsa, lsa, lsn):
@@ -128,32 +140,40 @@ def main():
 
     start = time.time()
 
-    while time.time() - start < SCAN_TIME:
+    try:
 
-        samples = lidar.read_packet()
+        while time.time() - start < SCAN_TIME:
 
-        for p in samples:
+            samples = lidar.read_packet()
 
-            # 無効データ除去
-            if p["distance"] == 0:
-                continue
+            for p in samples:
 
-            # ノイズ除去
-            if p["flag"] == 3: # 鏡面反射を無効にするには2,外乱光を無効にするには3をifに入れる
-                continue
+                # 無効データ除去
+                if p["distance"] == 0:
+                    continue
 
-            # 半径以内のみ保存
-            if p["distance"] <= RADIUS_MM:
-                # 出力
-                print(f"angle={p['angle']:7.2f}°  x={p['x']:8.1f} mm  y={p['y']:8.1f} mm")
-                detected_points.append(
-                    (
-                        p["x"],
-                        p["y"]
+                # ノイズ除去
+                if p["flag"] == 3: # 鏡面反射を無効にするには2,外乱光を無効にするには3をifに入れる
+                    continue
+
+                # 半径以内のみ保存
+                if p["distance"] <= RADIUS_MM:
+                    # 出力
+                    print(f"angle={p['angle']:7.2f}°  x={p['x']:8.1f} mm  y={p['y']:8.1f} mm")
+                    detected_points.append(
+                        (
+                            p["x"],
+                            p["y"]
+                        )
                     )
-                )
 
-    lidar.stop_scan()
+    except KeyboardInterrupt:
+        print()
+        print("Interrupted")
+
+    finally:
+        lidar.stop_scan()
+        lidar.close()
 
     print()
     print("===================================")
